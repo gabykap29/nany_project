@@ -1,0 +1,30 @@
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS markets (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(255) NOT NULL UNIQUE COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT,
+    state BOOLEAN DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS lists (
+    id INTEGER PRIMARY KEY,
+    market_id INTEGER NOT NULL REFERENCES markets(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    state BOOLEAN DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT
+
+);
+
+CREATE TABLE IF NOT EXISTS items (
+    id INTEGER PRIMARY KEY,
+    list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    ammount INTEGER DEFAULT 0,
+    state BOOLEAN DEFAULT 1,
+    approximate_price NUMERIC(10, 2) DEFAULT 0.00,
+    actual_price NUMERIC(10, 2) DEFAULT 0.00,
+    descriptions TEXT
+);
+"""
