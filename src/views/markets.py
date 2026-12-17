@@ -1,4 +1,6 @@
 import sqlite3
+from collections.abc import Callable
+
 import flet as ft
 
 from schemas.market import InsertMarket, UpdateMarket
@@ -10,7 +12,11 @@ def _lists_label(n: int) -> str:
     return "Sin listas" if n == 0 else ("1 lista" if n == 1 else f"{n} listas")
 
 
-def build_markets(page: ft.Page, service: MarketService) -> ft.Control:
+def build_markets(
+    page: ft.Page,
+    service: MarketService,
+    on_market_created: Callable[[int], None] | None = None,
+) -> ft.Control:
     """CRUD de mercados: listar, crear, editar y eliminar."""
 
     body = ft.Column(spacing=14)
@@ -39,20 +45,24 @@ def build_markets(page: ft.Page, service: MarketService) -> ft.Control:
             try:
                 if editing:
                     service.edit_market(UpdateMarket(id=market["id"], name=name))
+                    created_id = None
                 else:
-                    service.create_market(InsertMarket(name=name))
+                    created_id = service.create_market(InsertMarket(name=name))
             except sqlite3.IntegrityError:
                 field.error = "Ya existe un mercado con ese nombre"
                 field.update()
                 return
             page.pop_dialog()
+            if not editing and on_market_created is not None and created_id is not None:
+                on_market_created(created_id)
+                return
             toast("Mercado actualizado" if editing else "Mercado creado")
             refresh()
 
         field.on_submit = save
         page.show_dialog(
             ft.BottomSheet(
-                is_scroll_controlled=True,
+                scrollable=True,
                 content=ft.Container(
                     padding=ft.Padding(left=20, top=20, right=20, bottom=28),
                     content=ft.Column(

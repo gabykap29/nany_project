@@ -39,6 +39,8 @@ def build_lists(
     lists_service: ServiceLists,
     market_service: MarketService,
     go_to_markets: Callable[[], None],
+    open_list: Callable[[sqlite3.Row], None] | None = None,
+    initial_market_id: int | None = None,
 ) -> ft.Control:
     """CRUD de listas: listar, crear, renombrar y eliminar (con deshacer)."""
 
@@ -50,12 +52,18 @@ def build_lists(
         )
 
     # ---------- crear / renombrar ----------
-    def open_form(lst: sqlite3.Row | None = None) -> None:
+    def open_form(lst: sqlite3.Row | None = None, default_market_id: int | None = None) -> None:
         editing = lst is not None
         markets = market_service.get_markets() or []
         if not editing and not markets:
             toast("Primero agrega un mercado", "Ir a Mercados", lambda e: go_to_markets())
             return
+
+        selected_market = str(markets[0]["id"]) if markets else None
+        if not editing and default_market_id is not None:
+            candidate = str(default_market_id)
+            if any(str(m["id"]) == candidate for m in markets):
+                selected_market = candidate
 
         name_field = ft.TextField(
             label="Nombre de la lista",
@@ -67,7 +75,7 @@ def build_lists(
         )
         market_field = ft.Dropdown(
             label="Mercado",
-            value=str(markets[0]["id"]) if markets else None,
+            value=selected_market,
             options=[ft.DropdownOption(key=str(m["id"]), text=m["name"]) for m in markets],
             border_radius=16,
             visible=not editing,
@@ -96,7 +104,7 @@ def build_lists(
         name_field.on_submit = save
         page.show_dialog(
             ft.BottomSheet(
-                is_scroll_controlled=True,
+                scrollable=True,
                 content=ft.Container(
                     padding=ft.Padding(left=20, top=20, right=20, bottom=28),
                     content=ft.Column(
@@ -147,11 +155,37 @@ def build_lists(
 
     # ---------- tarjetas ----------
     def card(lst: sqlite3.Row) -> ft.Control:
+        menu_items = []
+        if open_list is not None:
+            menu_items.append(
+                ft.PopupMenuItem(
+                    content="Ver ítems",
+                    icon=ft.Icons.SHOPPING_BASKET_OUTLINED,
+                    on_click=lambda e, l=lst: open_list(l),
+                )
+            )
+        menu_items.extend(
+            [
+                ft.PopupMenuItem(
+                    content="Renombrar",
+                    icon=ft.Icons.EDIT_OUTLINED,
+                    on_click=lambda e, l=lst: open_form(l),
+                ),
+                ft.PopupMenuItem(
+                    content="Eliminar",
+                    icon=ft.Icons.DELETE_OUTLINE,
+                    on_click=lambda e, l=lst: delete(l),
+                ),
+            ]
+        )
+
         return ft.Container(
             padding=ft.Padding(left=16, top=14, right=4, bottom=14),
             border_radius=22,
             bgcolor=ft.Colors.SURFACE_CONTAINER_LOWEST,
             shadow=soft_shadow(),
+            ink=open_list is not None,
+            on_click=(lambda e, l=lst: open_list(l)) if open_list is not None else None,
             content=ft.Row(
                 spacing=12,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -200,18 +234,7 @@ def build_lists(
                     ),
                     ft.PopupMenuButton(
                         tooltip="Opciones",
-                        items=[
-                            ft.PopupMenuItem(
-                                content="Renombrar",
-                                icon=ft.Icons.EDIT_OUTLINED,
-                                on_click=lambda e, l=lst: open_form(l),
-                            ),
-                            ft.PopupMenuItem(
-                                content="Eliminar",
-                                icon=ft.Icons.DELETE_OUTLINE,
-                                on_click=lambda e, l=lst: delete(l),
-                            ),
-                        ],
+                        items=menu_items,
                     ),
                 ],
             ),
@@ -272,6 +295,9 @@ def build_lists(
     page.floating_action_button_location = ft.FloatingActionButtonLocation.CENTER_FLOAT
 
     body.controls = load_controls()
+
+    if initial_market_id is not None:
+        open_form(default_market_id=initial_market_id)
 
     return ft.SafeArea(
         expand=True,
