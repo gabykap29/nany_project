@@ -1,8 +1,15 @@
 import sqlite3
 from database.db import Database
 from schemas.market import InsertMarket, UpdateMarket
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+def _now_ar() -> datetime:
+    try:
+        return datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    except ZoneInfoNotFoundError:
+        return datetime.now(timezone(timedelta(hours=-3)))
 
 class MarketService:
     def __init__(self, db: Database) -> None:
@@ -54,7 +61,7 @@ class MarketService:
 
     def delete_market(self, id: int) -> int | None:
         """ Borrar un market existente """
-        now = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+        now = _now_ar()
         return self.db.execute(
             """
             UPDATE markets
@@ -65,7 +72,7 @@ class MarketService:
         )
     def restart_market(self, id: int) -> int | None:
         """ Restaurar un market eliminado """
-        now = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+        now = _now_ar()
         return self.db.execute(
             """
             UPDATE markets

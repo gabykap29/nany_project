@@ -5,11 +5,14 @@ description = ""
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
-    { name = "Flet developer", email = "you@example.com" }
+    { name = "Gabriel Acosta", email = "gabriacos@gmail.com" }
 ]
 dependencies = [
     "flet>=1.1.4",
-    "pydantic>=2.14.4",
+    "pydantic>=2.12,<2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "tzdata>=2024.1",
 ]
 
 [dependency-groups]
@@ -39,7 +42,7 @@ copyright = "Copyright (C) 2023-2026 by Flet"
 # shrinks it to the margin iOS, macOS and Android each mask away. This colour
 # is what sits behind it where transparency cannot survive - the iOS icon, the
 # macOS tile and the Android background layer. Defaults to white.
-# icon_background = "#ffffff"
+icon_background = "#000000ff"
 
 [tool.flet.app]
 path = "src"
